@@ -52,7 +52,7 @@ anything is charged.
 |---|---|
 | An AWS account, with the budget alarm from [README.md](README.md) step 1 | you received the alarm's confirmation email and clicked it |
 | The deploy user from [README.md](README.md) step 2, with [policy.json](policy.json) attached | `aws sts get-caller-identity` prints an ARN ending in `user/creditlens-deployer` |
-| The AWS command line (AWS CLI v2) | `aws --version` prints `aws-cli/2...`. Install: [AWS CLI install guide](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) |
+| The AWS command line (AWS CLI v2) | `aws --version` prints `aws-cli/2...`. Install: [AWS CLI install guide](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html). If it prints `aws-cli/1...`, that is the old version, usually from `pip install awscli`: run `pip uninstall awscli`, install version 2, open a new terminal and check again |
 | Docker Desktop, running | `docker version` prints a Client and a Server |
 | This repository, set up as in the main [README](../../README.md) | the workbench runs on your laptop |
 
@@ -71,12 +71,17 @@ Pick a region close to you. `ap-south-1` is Mumbai. Then set these in the termin
 you close the terminal, run this block again.
 
 ```bash
+export MSYS2_ARG_CONV_EXCL='*'
 export AWS_REGION=ap-south-1
 export ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 export ECR_REPO=creditlens-workbench
 export REGISTRY=$ACCOUNT_ID.dkr.ecr.$AWS_REGION.amazonaws.com
 echo "account $ACCOUNT_ID, region $AWS_REGION, registry $REGISTRY"
 ```
+
+The first line matters only on Windows. Git Bash turns any argument that starts with `/` into a Windows path, so
+step 5c's `/aws/service/...` would reach AWS as `C:/Program Files/Git/aws/service/...` and the server would never
+start. The line switches that off for this terminal. On a Mac or Linux it does nothing.
 
 You should see your twelve-digit account number. If you see an error instead, `aws configure` was not done (see
 [README.md](README.md) step 2).
@@ -90,6 +95,12 @@ docker build -f infra/Dockerfile.workbench -t creditlens-workbench:latest .
 The first build takes several minutes: it installs the Python packages and generates Good Bank's data inside the
 image. On an Apple Silicon Mac, add `--platform linux/amd64` after `docker build`, because the AWS server uses an
 Intel or AMD processor.
+
+**Docker Desktop: turn off Resource Saver before the first build.** During the long data step Docker Desktop can
+take the build for idle time and, after five minutes, shut its engine down mid-build. The build then stops with
+`failed to receive status: rpc error: code = Unavailable desc = error reading from server: EOF`. In Docker Desktop
+open **Settings** → **Resources** → **Advanced**, untick **Resource Saver**, and click **Apply & restart**. Then run
+the build again: the steps that already finished come from the cache.
 
 Try it before you upload it. If the workbench is already running on your laptop, stop it first (Ctrl+C), because
 both use port 8090.

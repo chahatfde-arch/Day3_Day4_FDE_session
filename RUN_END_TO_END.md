@@ -104,11 +104,13 @@ If you cloned on Day 3, bring your copy up to date. **Close every open notebook 
 
 ```bash
 git pull
+pip install -e ".[all]"
 python -m creditlens.data_real --only sba receipts sop
 ```
 
-The second command is new: without it, notebooks 06, 06b and 07b stop with
-`FileNotFoundError: data/real/sba_loans.csv`.
+Run all three, with `.venv` active. The second installs a package added since Day 3
+(`langgraph-checkpoint-sqlite`, which lets the agent save its progress to disk). The third downloads the real
+datasets: without it, notebooks 06, 06b and 07b stop with `FileNotFoundError: data/real/sba_loans.csv`.
 
 ---
 

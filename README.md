@@ -58,7 +58,7 @@ python -m creditlens.setup_check
 
 If PowerShell refuses to run `Activate.ps1`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
 
-`creditlens.data_real` needs internet. It downloads small samples of three real public datasets: the SBA loan book that trains the risk model in notebook 06b, scanned receipts for the extraction check, and the SBA rulebook for the policy search. Without it, notebooks 06, 06b and 07b stop with `FileNotFoundError: data/real/sba_loans.csv`, and the evaluation gate in notebook 09 fails. **Already set up before this line was added?** Run `git pull`, then just this one command.
+`creditlens.data_real` needs internet. It downloads small samples of three real public datasets: the SBA loan book that trains the risk model in notebook 06b, scanned receipts for the extraction check, and the SBA rulebook for the policy search. Without it, notebooks 06, 06b and 07b stop with `FileNotFoundError: data/real/sba_loans.csv`, and the evaluation gate in notebook 09 fails. **Already set up before this line was added?** Run `git pull`, then `pip install -e ".[all]"` (it picks up a package added since), then this one command.
 
 **Check it works:** start the Credit Workbench (next section). If Rohan's credit review shows a counter-offer of ₹1.50 Cr, your setup is complete.
 

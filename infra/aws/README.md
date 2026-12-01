@@ -62,6 +62,7 @@ aws sts get-caller-identity    # should print the creditlens-deployer ARN
 Set these once so the rest of the commands copy and paste cleanly:
 
 ```bash
+export MSYS2_ARG_CONV_EXCL='*'                    # Windows Git Bash: keep /aws/... names as they are
 export AWS_REGION=ap-south-1                      # or whichever region you chose
 export ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
 export ECR_REPO=creditlens-api
@@ -139,7 +140,7 @@ anything else. If you open it, set `API_DEV_AUTH=0` so the `X-User-Id` shortcut 
 
 ```bash
 # A3. Launch Amazon Linux 2023, install Docker, pull and run the image.
-cat > /tmp/user-data.sh <<'USERDATA'
+cat > ../creditlens-api-user-data.sh <<'USERDATA'
 #!/bin/bash
 dnf update -y
 dnf install -y docker
@@ -166,7 +167,7 @@ aws ec2 run-instances \
   --image-id $AMI_ID --instance-type t3.micro \
   --key-name creditlens-key --security-group-ids $SG_ID \
   --iam-instance-profile Name=creditlens-ec2-profile \
-  --user-data file:///tmp/user-data.sh \
+  --user-data file://../creditlens-api-user-data.sh \
   --tag-specifications \
     'ResourceType=instance,Tags=[{Key=project,Value=creditlens},{Key=Name,Value=creditlens-api}]'
 ```
@@ -247,7 +248,7 @@ aws s3api put-public-access-block --bucket $BUCKET \
 aws s3api put-bucket-tagging --bucket $BUCKET \
   --tagging 'TagSet=[{Key=project,Value=creditlens}]'
 
-cat > /tmp/lifecycle.json <<'LIFECYCLE'
+cat > ../creditlens-lifecycle.json <<'LIFECYCLE'
 {
   "Rules": [
     {
@@ -265,7 +266,7 @@ cat > /tmp/lifecycle.json <<'LIFECYCLE'
 LIFECYCLE
 
 aws s3api put-bucket-lifecycle-configuration \
-  --bucket $BUCKET --lifecycle-configuration file:///tmp/lifecycle.json
+  --bucket $BUCKET --lifecycle-configuration file://../creditlens-lifecycle.json
 ```
 
 ## Step 6. CloudWatch logs
