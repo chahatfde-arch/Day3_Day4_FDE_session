@@ -59,7 +59,9 @@ aws configure            # paste the key id, the secret, your region, "json"
 aws sts get-caller-identity    # should print the creditlens-deployer ARN
 ```
 
-Set these once so the rest of the commands copy and paste cleanly:
+Set these once so the rest of the commands copy and paste cleanly. **Hosting the Credit
+Workbench? Skip this block:** step 1 of [workbench_on_aws.md](workbench_on_aws.md) sets its
+own names, and its repository is `creditlens-workbench`, not `creditlens-api`.
 
 ```bash
 export MSYS2_ARG_CONV_EXCL='*'                    # Windows Git Bash: keep /aws/... names as they are

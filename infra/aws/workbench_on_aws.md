@@ -52,7 +52,7 @@ anything is charged.
 |---|---|
 | An AWS account, with the budget alarm from [README.md](README.md) step 1 | you received the alarm's confirmation email and clicked it |
 | The deploy user from [README.md](README.md) step 2, with [policy.json](policy.json) attached | `aws sts get-caller-identity` prints an ARN ending in `user/creditlens-deployer` |
-| The AWS command line (AWS CLI v2) | `aws --version` prints `aws-cli/2...`. Install: [AWS CLI install guide](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html). If it prints `aws-cli/1...`, that is the old version, usually from `pip install awscli`: run `pip uninstall awscli`, install version 2, open a new terminal and check again |
+| The AWS command line (AWS CLI v2) | `aws --version` prints `aws-cli/2...`. Install: [AWS CLI install guide](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html); on Windows, download and run [AWSCLIV2.msi](https://awscli.amazonaws.com/AWSCLIV2.msi), then open a new Git Bash. If it prints `aws-cli/1...`, that is the old version, usually from `pip install awscli`: run `pip uninstall awscli`, install version 2, open a new terminal and check again |
 | Docker Desktop, running | `docker version` prints a Client and a Server |
 | This repository, set up as in the main [README](../../README.md) | the workbench runs on your laptop |
 
@@ -133,6 +133,11 @@ docker push $REGISTRY/$ECR_REPO:latest
 ```
 
 `docker login` prints *Login Succeeded*. The push uploads the image in layers; it takes a while the first time.
+
+If `docker tag` or `docker push` says `failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine`,
+Docker Desktop is not running. Start it, wait until it shows *Engine running*, and run 3b and 3c again. Do not run 3a
+again: the repository already exists.
+
 Check that it arrived:
 
 ```bash
@@ -240,6 +245,7 @@ aws ec2 get-console-output --region $AWS_REGION --instance-id $INSTANCE_ID --lat
 | The browser waits and then gives up | Your address changed since step 5a (for example, a different Wi-Fi). Run step 5a's `curl` again and add the new address with `authorize-security-group-ingress`. |
 | `no basic auth credentials` or `denied` in the console output | The server has no role, or the role lacks **AmazonEC2ContainerRegistryReadOnly**. Check step 4, then delete the server (step 7) and start a new one. |
 | `exec format error` | The image was built on an Apple Silicon Mac without `--platform linux/amd64`. Rebuild with it, push again, start a new server. |
+| `PendingVerification`, or a message that your request is being validated, when you start the server | A brand-new AWS account is still being checked by AWS. Wait 15 to 30 minutes and run step 5c again. If it still fails after a few hours, contact AWS Support. |
 | `UnauthorizedOperation` or `AccessDenied` when you run a command | The deploy user's policy does not allow that action. The message names the action. Check that you attached [policy.json](policy.json) as it is in this repository. |
 
 ## Step 7. Delete everything
