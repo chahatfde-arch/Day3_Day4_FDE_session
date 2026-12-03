@@ -257,8 +257,9 @@ bash infra/aws/teardown.sh            # dry run: prints what it would delete
 bash infra/aws/teardown.sh --yes      # deletes the server, its disk, the security group and the ECR repository
 ```
 
-It finds the server, disk and security group by the tag `project=creditlens`, and deletes every ECR repository whose
-name starts with `creditlens`. It keeps the IAM user, the role and your budget alarms, on purpose. Also delete the
+It finds the server, disk and security group by the tag `project=creditlens`, and deletes the ECR repositories
+`creditlens-workbench` and `creditlens-api` if they exist. Check that the dry run lists the repository: if it does not,
+the image stays in ECR and keeps costing money. It keeps the IAM user, the role and your budget alarms, on purpose. Also delete the
 start-up script from step 5b: `rm ../creditlens-user-data.sh`.
 
 The next morning, open **Billing and Cost Management** in the console. It is the only honest report of whether

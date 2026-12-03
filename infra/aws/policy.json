@@ -18,7 +18,9 @@
         "ec2:DescribeKeyPairs",
         "ec2:DescribeAddresses",
         "ec2:DescribeVolumes",
-        "ec2:GetConsoleOutput"
+        "ec2:GetConsoleOutput",
+        "s3:ListAllMyBuckets",
+        "logs:DescribeLogGroups"
       ],
       "Resource": "*"
     },

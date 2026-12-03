@@ -14,6 +14,9 @@
 
 set -euo pipefail
 
+# Windows Git Bash: keep /aws/... log group names as they are (no effect on a Mac or Linux).
+export MSYS2_ARG_CONV_EXCL='*'
+
 PROJECT_TAG="${PROJECT_TAG:-creditlens}"
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 ECR_REPO="${ECR_REPO:-creditlens-api}"
@@ -140,25 +143,33 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 5. ECR repositories whose name starts with creditlens (creditlens-api, creditlens-workbench), images and all
+# 5. The ECR repositories this project uses, images and all
 # ---------------------------------------------------------------------------
+# Asked for by name, because the deploy policy may only see repositories named creditlens*:
+# listing every repository in the account is refused.
 echo "[5/7] ECR"
-REPOS="$(aws ecr describe-repositories --region "$REGION" \
-  --query "repositories[?starts_with(repositoryName, 'creditlens')].repositoryName" --output text 2>/dev/null || true)"
-if [ -n "$REPOS" ] && [ "$REPOS" != "None" ]; then
-  for repo in $REPOS; do
+FOUND_REPO="no"
+for repo in creditlens-workbench creditlens-api "$ECR_REPO"; do
+  case " ${SEEN_REPOS:-} " in *" $repo "*) continue ;; esac
+  SEEN_REPOS="${SEEN_REPOS:-} $repo"
+  if aws ecr describe-repositories --region "$REGION" --repository-names "$repo" >/dev/null 2>&1; then
+    FOUND_REPO="yes"
     run "delete ECR repository $repo and every image in it" \
       aws ecr delete-repository --region "$REGION" --repository-name "$repo" --force
-  done
-else
-  echo "  no repository whose name starts with creditlens"
-fi
+  fi
+done
+[ "$FOUND_REPO" = "no" ] && echo "  no repository named creditlens-workbench or creditlens-api"
 
 # ---------------------------------------------------------------------------
 # 6. S3 buckets tagged for this project
 # ---------------------------------------------------------------------------
 echo "[6/7] S3"
-for bucket in $(aws s3api list-buckets --query 'Buckets[].Name' --output text || true); do
+if ! BUCKETS="$(aws s3api list-buckets --query 'Buckets[].Name' --output text 2>/dev/null)"; then
+  BUCKETS=""
+  echo "  this user may not list buckets; the workbench guide creates none."
+  echo "  If you made a creditlens- bucket (README step 5), delete it in the S3 console."
+fi
+for bucket in $BUCKETS; do
   case "$bucket" in
     creditlens-*) ;;
     *) continue ;;
@@ -178,9 +189,13 @@ done
 # ---------------------------------------------------------------------------
 echo "[7/7] CloudWatch logs"
 for prefix in "/aws/ec2/creditlens" "/aws/lambda/creditlens"; do
-  for log_group in $(aws logs describe-log-groups --region "$REGION" \
+  if ! LOG_GROUPS="$(aws logs describe-log-groups --region "$REGION" \
       --log-group-name-prefix "$prefix" \
-      --query 'logGroups[].logGroupName' --output text || true); do
+      --query 'logGroups[].logGroupName' --output text 2>/dev/null)"; then
+    echo "  this user may not list log groups under $prefix; the workbench guide creates none."
+    continue
+  fi
+  for log_group in $LOG_GROUPS; do
     [ "$log_group" = "None" ] && continue
     run "delete log group $log_group" \
       aws logs delete-log-group --region "$REGION" --log-group-name "$log_group"
