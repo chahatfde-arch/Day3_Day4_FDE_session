@@ -248,6 +248,44 @@ aws ec2 get-console-output --region $AWS_REGION --instance-id $INSTANCE_ID --lat
 | `PendingVerification`, or a message that your request is being validated, when you start the server | A brand-new AWS account is still being checked by AWS. Wait 15 to 30 minutes and run step 5c again. If it still fails after a few hours, contact AWS Support. |
 | `UnauthorizedOperation` or `AccessDenied` when you run a command | The deploy user's policy does not allow that action. The message names the action. Check that you attached [policy.json](policy.json) as it is in this repository. |
 
+## Let other people open it (optional)
+
+The firewall from step 5a lets in only your own address: on anyone else's computer the page keeps loading and then
+gives up. If you opened a new terminal since step 5a, run step 1 again and look the security group up:
+
+```bash
+SG_ID=$(aws ec2 describe-security-groups --region $AWS_REGION \
+  --filters Name=group-name,Values=creditlens-workbench-sg \
+  --query 'SecurityGroups[0].GroupId' --output text)
+```
+
+**A few people: the safe way.** Ask each person to open https://checkip.amazonaws.com and send you the number it
+shows. Add each one, with their number in place of `THEIR_IP`:
+
+```bash
+aws ec2 authorize-security-group-ingress --region $AWS_REGION --group-id $SG_ID \
+  --protocol tcp --port 8090 --cidr THEIR_IP/32
+```
+
+**Everyone, for a short demo.** `0.0.0.0/0` means every address on the internet:
+
+```bash
+aws ec2 authorize-security-group-ingress --region $AWS_REGION --group-id $SG_ID \
+  --protocol tcp --port 8090 --cidr 0.0.0.0/0
+```
+
+Think before you run it. Anyone who has the link can then open the page, automated scanners included, over plain
+`http` (browsers show *Not secure*), and anyone can sign in as *Head of Credit* from the demo menu. That is acceptable
+here only because everything inside is Good Bank's synthetic data; never do it with real data. To test it, open the
+link on a phone with Wi-Fi off: mobile data gives the phone a different address. Close it again when the demo ends:
+
+```bash
+aws ec2 revoke-security-group-ingress --region $AWS_REGION --group-id $SG_ID \
+  --protocol tcp --port 8090 --cidr 0.0.0.0/0
+```
+
+Your own address keeps working. Step 7 deletes the security group, and every rule in it, in any case.
+
 ## Step 7. Delete everything
 
 Do this the same day, even on the Free plan: credits are not unlimited.
